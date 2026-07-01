@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Affichage premium en PowerShell — Guide pas à pas · MODE 83 / TSSR</title>
+<meta name="description" content="Guide pas à pas pour grands débutants : obtenir un affichage premium (cadres dorés, couleurs) pour n'importe quelle commande PowerShell sous Windows 10/11 natif, sans aucun prérequis.">
+
+<!-- Robots -->
+<meta name="robots" content="index, follow">
+
+<!-- Auteur -->
+<meta name="author" content="MODE 83">
+
+<!-- Couleur du navigateur -->
+<meta name="theme-color" content="#0e0e12">
+
+
+<!-- Open Graph -->
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Affichage premium en PowerShell — Guide pas à pas · MODE 83 / TSSR">
+<meta property="og:description" content="Guide pas à pas pour obtenir un affichage PowerShell premium avec cadres, couleurs et fonctions réutilisables sous Windows 10/11.">
+<meta property="og:image" content="images/affichage-premium-powershell.webp">
+<meta property="og:image:alt" content="Affichage premium PowerShell MODE 83">
+<meta property="og:site_name" content="MODE 83">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Affichage premium en PowerShell — Guide pas à pas">
+<meta name="twitter:description" content="Guide complet pour obtenir un affichage premium dans Windows PowerShell.">
+<meta name="twitter:image" content="images/affichage-premium-powershell.webp">
+
+<!-- Favicon principal -->
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon.png">
+
+<!-- Polices : Playfair Display (titres) · Atkinson Hyperlegible (lecture facile) · JetBrains Mono (code) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+  THEME OBSIDIENNE & OR  —  MODE 83
+  Variables de design (couleurs, typographie, rythme)
+=============================================================== */
+:root{
+  /* --- Fonds obsidienne --- */
+  --obsidienne-0:#0a0a0c;        /* fond le plus profond */
+  --obsidienne-1:#0e0e12;        /* fond principal */
+  --obsidienne-2:#15151b;        /* panneaux */
+  --obsidienne-3:#1c1c24;        /* panneaux releves */
+  --verre:rgba(28,28,36,.55);    /* effet glassmorphism */
+  --verre-bord:rgba(201,162,39,.18);
+
+  /* --- Or & accents --- */
+  --or:#c9a227;                  /* or signature (identique au module Excel) */
+  --or-clair:#e8c766;            /* or lumineux (survol, accents) */
+  --or-pale:#f0d98a;             /* or pale (gros titres) */
+  --or-sombre:#8a6f1c;           /* or attenue (filets) */
+
+  /* --- Textes --- */
+  --texte:#ece9e1;               /* texte principal, chaud */
+  --texte-doux:#b3ada1;          /* texte secondaire */
+  --texte-faible:#7d776c;        /* legendes */
+
+  /* --- Etats (console) --- */
+  --succes:#5fce92;
+  --alerte:#e9756b;
+  --info:#69c7d6;
+
+  /* --- Typographie --- */
+  --display:'Playfair Display',Georgia,serif;
+  --corps:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Cascadia Mono',Consolas,monospace;
+
+  /* --- Rythme --- */
+  --max:1080px;
+  --radius:18px;
+  --radius-petit:11px;
+}
+
+/* ============================================================
+  BASES
+=============================================================== */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+body{
+  margin:0;
+  font-family:var(--corps);
+  color:var(--texte);
+  background:
+    radial-gradient(1100px 620px at 78% -8%, rgba(201,162,39,.10), transparent 60%),
+    radial-gradient(820px 520px at -10% 12%, rgba(201,162,39,.06), transparent 55%),
+    var(--obsidienne-1);
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* Filet de grain dore tres discret en fond */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(rgba(201,162,39,.05) 1px, transparent 1px);
+  background-size:42px 42px;opacity:.5;
+}
+
+a{color:var(--or-clair);text-underline-offset:3px}
+a:hover{color:var(--or-pale)}
+
+/* Lien d'evitement (accessibilite clavier) */
+.evitement{
+  position:absolute;left:-999px;top:0;z-index:100;
+  background:var(--or);color:#1a1408;padding:.7rem 1.1rem;border-radius:0 0 10px 0;
+  font-weight:700;text-decoration:none;
+}
+.evitement:focus{left:0}
+
+/* Focus visible homogene et dore partout */
+:focus-visible{outline:2.5px solid var(--or-clair);outline-offset:3px;border-radius:6px}
+
+/* Barre de defilement personnalisee (WebKit) */
+::-webkit-scrollbar{width:13px;height:13px}
+::-webkit-scrollbar-track{background:var(--obsidienne-0)}
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--or-sombre),var(--or));
+  border-radius:20px;border:3px solid var(--obsidienne-0);
+}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--or),var(--or-clair))}
+*{scrollbar-color:var(--or) var(--obsidienne-0);scrollbar-width:thin}
+
+.coquille{max-width:var(--max);margin:0 auto;padding:0 clamp(1.1rem,4vw,2.4rem);position:relative;z-index:1}
+
+/* ============================================================
+  EN-TETE (sticky, verre)
+=============================================================== */
+.barre{
+  position:sticky;top:0;z-index:40;
+  backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);
+  background:rgba(10,10,12,.72);
+  border-bottom:1px solid var(--verre-bord);
+}
+.barre .coquille{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:64px}
+.marque{display:flex;align-items:center;gap:.7rem;font-weight:700;letter-spacing:.04em}
+.marque .losange{color:var(--or);font-size:1.1rem;line-height:1}
+.marque .nom{font-size:.82rem;text-transform:uppercase;color:var(--texte-doux)}
+.marque .nom b{color:var(--or-clair)}
+.horloge{
+  font-family:var(--mono);font-size:.78rem;color:var(--texte-doux);
+  border:1px solid var(--verre-bord);border-radius:999px;padding:.32rem .8rem;
+  background:var(--verre);white-space:nowrap;
+}
+.horloge .point{color:var(--succes)}
+@media (max-width:560px){.horloge{display:none}}
+
+/* ============================================================
+  HERO
+=============================================================== */
+.hero{padding:clamp(3rem,9vw,6rem) 0 clamp(2rem,6vw,3.5rem)}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:.6rem;
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--or);border:1px solid var(--verre-bord);border-radius:999px;
+  padding:.4rem .9rem;background:var(--verre);margin-bottom:1.5rem;
+}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 10px var(--or)}
+.hero h1{
+  font-family:var(--display);font-weight:800;
+  font-size:clamp(2.3rem,6vw,4rem);line-height:1.04;margin:0 0 1.1rem;
+  letter-spacing:-.01em;
+}
+.hero h1 em{font-style:italic;color:var(--or-pale)}
+.lede{font-size:clamp(1.05rem,2.2vw,1.28rem);color:var(--texte-doux);max-width:60ch;margin:0 0 2rem}
+.lede b{color:var(--texte);font-weight:700}
+
+/* Console premium : la signature de la page (rendu cible) */
+.console{
+  border-radius:var(--radius);
+  border:1px solid var(--verre-bord);
+  background:linear-gradient(180deg,var(--obsidienne-2),var(--obsidienne-0));
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.03);
+  overflow:hidden;
+}
+.console-haut{
+  display:flex;align-items:center;gap:.5rem;
+  padding:.7rem 1rem;border-bottom:1px solid rgba(255,255,255,.05);
+  background:rgba(0,0,0,.3);
+}
+.console-haut .pastille{width:11px;height:11px;border-radius:50%;background:#3a3a44}
+.console-haut .pastille.or{background:var(--or)}
+.console-haut .titre{
+  margin-left:.6rem;font-family:var(--mono);font-size:.74rem;color:var(--texte-faible);
+}
+.console-corps{
+  margin:0;padding:1.2rem 1.3rem 1.4rem;
+  font-family:var(--mono);font-size:clamp(.66rem,1.55vw,.86rem);line-height:1.5;
+  color:#cfcabf;overflow-x:auto;white-space:pre;
+}
+.console-corps .or{color:var(--or)}
+.console-corps .or-vif{color:var(--or-pale);font-weight:700}
+.console-corps .vert{color:var(--succes)}
+.console-corps .gris{color:#a8a399}
+.console-corps .faible{color:#6f6a60}
+.legende-console{
+  font-family:var(--mono);font-size:.72rem;color:var(--texte-faible);
+  text-align:center;margin:.9rem 0 0;
+}
+
+/* ============================================================
+  BANDEAU "AUCUN PREREQUIS"
+=============================================================== */
+.prerequis{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2.6rem}
+@media (max-width:680px){.prerequis{grid-template-columns:1fr}}
+.prq{
+  background:var(--verre);border:1px solid var(--verre-bord);border-radius:var(--radius-petit);
+  padding:1.15rem 1.2rem;backdrop-filter:blur(6px);
+}
+.prq .ic{color:var(--or);font-size:1.3rem;line-height:1}
+.prq h3{margin:.5rem 0 .25rem;font-size:1rem;font-family:var(--corps);font-weight:700}
+.prq p{margin:0;font-size:.9rem;color:var(--texte-doux)}
+
+/* ============================================================
+  SECTIONS / ETAPES
+=============================================================== */
+section{padding:clamp(2.4rem,6vw,3.6rem) 0;position:relative}
+.tete-section{max-width:62ch;margin-bottom:2rem}
+.tete-section .sur{
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--or);margin-bottom:.6rem;
+}
+.tete-section h2{
+  font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,4vw,2.5rem);
+  margin:0 0 .6rem;line-height:1.1;
+}
+.tete-section p{margin:0;color:var(--texte-doux);font-size:1.05rem}
+
+.etape{
+  display:grid;grid-template-columns:auto 1fr;gap:clamp(1rem,3vw,2rem);
+  padding:clamp(1.3rem,3.5vw,2rem) 0;
+  border-top:1px solid rgba(201,162,39,.13);
+}
+.numero{
+  font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,4vw,2.4rem);
+  color:var(--or);line-height:1;min-width:2.4ch;
+  font-feature-settings:"lnum" 1;
+}
+.numero .petit{display:block;font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;color:var(--texte-faible);margin-top:.4rem;text-transform:uppercase}
+.etape-corps h3{font-family:var(--corps);font-weight:700;font-size:1.3rem;margin:0 0 .6rem}
+.etape-corps p{margin:0 0 1rem;color:var(--texte-doux)}
+.etape-corps p:last-child{margin-bottom:0}
+.etape-corps .astuce{
+  display:flex;gap:.6rem;align-items:flex-start;
+  background:rgba(201,162,39,.07);border-left:3px solid var(--or);
+  padding:.75rem .95rem;border-radius:0 10px 10px 0;font-size:.92rem;color:var(--texte-doux);
+}
+.etape-corps .astuce b{color:var(--or-clair)}
+.kbd{
+  font-family:var(--mono);font-size:.82rem;background:var(--obsidienne-3);
+  border:1px solid var(--verre-bord);border-bottom-width:2px;border-radius:7px;
+  padding:.12rem .5rem;color:var(--texte);white-space:nowrap;
+}
+
+/* ============================================================
+  BLOCS DE CODE + BOUTON COPIER
+=============================================================== */
+.code-carte{
+  margin:1.1rem 0;border-radius:var(--radius-petit);overflow:hidden;
+  border:1px solid var(--verre-bord);
+  background:var(--obsidienne-0);
+  box-shadow:0 18px 50px -28px rgba(0,0,0,.9);
+}
+.code-haut{
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+  padding:.55rem .65rem .55rem 1rem;background:rgba(255,255,255,.03);
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.code-haut .etiquette{
+  font-family:var(--mono);font-size:.72rem;color:var(--texte-faible);
+  display:flex;align-items:center;gap:.5rem;
+}
+.code-haut .etiquette::before{content:"PS";color:var(--or);font-weight:700;
+  background:rgba(201,162,39,.12);border-radius:5px;padding:.05rem .4rem}
+.copier{
+  font-family:var(--mono);font-size:.74rem;font-weight:700;cursor:pointer;
+  color:var(--texte);background:var(--obsidienne-3);
+  border:1px solid var(--verre-bord);border-radius:8px;padding:.4rem .8rem;
+  display:flex;align-items:center;gap:.45rem;transition:all .18s ease;
+}
+.copier:hover{border-color:var(--or);color:var(--or-clair);background:var(--obsidienne-2)}
+.copier.ok{border-color:var(--succes);color:var(--succes)}
+.code-carte pre{
+  margin:0;padding:1.1rem 1.2rem;overflow-x:auto;
+  font-family:var(--mono);font-size:.84rem;line-height:1.65;color:#d7d2c7;
+  white-space:pre;tab-size:4;
+}
+.code-carte pre .cmt{color:#6f6a60;font-style:italic}     /* commentaires */
+.code-carte pre .cle{color:var(--or-clair)}               /* mots-cles / fonctions */
+.code-carte pre .var{color:#9ed1ff}                       /* variables $ */
+.code-carte pre .txt{color:var(--succes)}                 /* chaines */
+.code-carte.maitre{border-color:rgba(201,162,39,.45);box-shadow:0 0 0 1px rgba(201,162,39,.15),0 22px 60px -28px rgba(0,0,0,.95)}
+.code-carte.maitre .code-haut{background:rgba(201,162,39,.08)}
+
+/* ============================================================
+  DEPANNAGE
+=============================================================== */
+.depannage{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+@media (max-width:680px){.depannage{grid-template-columns:1fr}}
+.bug{
+  background:var(--verre);border:1px solid var(--verre-bord);border-radius:var(--radius-petit);
+  padding:1.2rem 1.3rem;backdrop-filter:blur(6px);
+}
+.bug .sympt{display:flex;gap:.55rem;align-items:center;font-weight:700;margin-bottom:.5rem}
+.bug .sympt .ic{color:var(--alerte)}
+.bug p{margin:0;color:var(--texte-doux);font-size:.93rem}
+.bug code{font-family:var(--mono);font-size:.82rem;color:var(--or-clair);background:var(--obsidienne-3);padding:.1rem .4rem;border-radius:5px}
+
+/* ============================================================
+  AIDE-MEMOIRE
+=============================================================== */
+.memo{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+@media (max-width:680px){.memo{grid-template-columns:1fr}}
+.memo-carte{
+  background:linear-gradient(180deg,var(--obsidienne-2),var(--obsidienne-0));
+  border:1px solid var(--verre-bord);border-radius:var(--radius);padding:1.4rem 1.5rem;
+}
+.memo-carte h3{margin:0 0 1rem;font-family:var(--display);font-weight:700;font-size:1.3rem;color:var(--or-pale)}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.tbl td{padding:.5rem .4rem;border-bottom:1px solid rgba(255,255,255,.06)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl .gly{font-family:var(--mono);color:var(--or);font-size:1.15rem;width:2.5ch;text-align:center}
+.tbl .cod{font-family:var(--mono);color:var(--texte-doux);font-size:.82rem;white-space:nowrap}
+.tbl .nom{color:var(--texte)}
+.pastille-coul{display:inline-block;width:.95rem;height:.95rem;border-radius:4px;vertical-align:-2px;margin-right:.5rem;border:1px solid rgba(255,255,255,.15)}
+
+/* ============================================================
+  PIED DE PAGE
+=============================================================== */
+.pied{border-top:1px solid var(--verre-bord);margin-top:2rem;padding:2.4rem 0 3rem;color:var(--texte-faible)}
+.pied .coquille{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:center}
+.pied .marque .nom{color:var(--texte-faible)}
+.pied small{font-family:var(--mono);font-size:.74rem}
+
+/* ============================================================
+  ANIMATIONS D'APPARITION (reveal)
+=============================================================== */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.vu{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+}
+
+/* Annonce accessibilite (copie) */
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ============================================
+      MÉTÉO TEMPS RÉEL — Barre de navigation
+=============================================== */
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.38rem 0.9rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 100px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: default;
+      user-select: none;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+      min-width: 88px;
+    }
+
+    /* Shimmer de fond au survol */
+    .weather-pill::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(6, 182, 212, 0.1) 0%,
+        transparent 100%
+      );
+      opacity: 0;
+      transition: opacity var(--transition);
+      border-radius: inherit;
+    }
+    .weather-pill:hover::before { opacity: 1; }
+
+    .weather-pill:hover {
+      border-color: rgba(6, 182, 212, 0.5);
+      color: var(--ps-cyan);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.22);
+    }
+
+    /* Icône météo (emoji) */
+    .weather-icon {
+      font-size: 1.05rem;
+      line-height: 1;
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+    .weather-pill:hover .weather-icon { transform: scale(1.25); }
+
+    /* Température */
+    .weather-temp {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--ps-cyan);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* Ville */
+    .weather-city {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      max-width: 88px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Point vert "live" — clignote quand les données sont à jour */
+    .weather-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ps-green);
+      box-shadow: 0 0 5px var(--ps-green);
+      flex-shrink: 0;
+      animation: liveBlink 2.4s ease-in-out infinite;
+      will-change: opacity;
+    }
+
+    @keyframes liveBlink {
+      0%, 100% { opacity: 1;   }
+      50%       { opacity: 0.2; }
+    }
+
+    /* État chargement — pulser le texte */
+    .weather-loading .weather-temp,
+    .weather-loading .weather-city {
+      animation: weatherPulse 1.3s ease-in-out infinite;
+      will-change: opacity;
+    }
+    .weather-loading .weather-live-dot { display: none; }
+
+    @keyframes weatherPulse {
+      0%, 100% { opacity: 0.35; }
+      50%       { opacity: 1;    }
+    }
+
+    /* État erreur */
+    .weather-error {
+      opacity: 0.5;
+      cursor: help;
+    }
+    .weather-error:hover { transform: none; box-shadow: none; }
+    .weather-error .weather-live-dot { display: none; }
+
+    /* Responsive — tablette : masquer la ville */
+    @media (max-width: 1199px) {
+      .weather-city { display: none; }
+      .weather-pill { min-width: unset; }
+    }
+
+    /* Mobile — dans le menu déroulant : ré-afficher la ville */
+    @media (max-width: 991px) {
+      .weather-city  { display: inline; }
+      .weather-pill  { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+    }
+
+    /* Très petits écrans : icône + température seulement */
+    @media (max-width: 360px) {
+      .weather-city { display: none; }
+    }
+
+    /* Thème clair */
+    [data-bs-theme="light"] .weather-temp { color: var(--ps-blue-deep); }
+    [data-bs-theme="light"] .weather-pill:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.15);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .weather-live-dot,
+      .weather-loading .weather-temp,
+      .weather-loading .weather-city { animation: none !important; }
+    }
+
+
+    /* ============================================
+      MÉTÉO TEMPS RÉEL — Barre de navigation
+    =============================================== */
+
+</style>
+
+<style>
+/* Style du conteneur principal */
+.premium-container {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Le texte prend les 2/3 */
+.premium-text {
+  flex: 2;
+}
+
+/* L'image prend 1/3 */
+.premium-image {
+  flex: 1;
+  text-align: right;
+  /* Optionnel : active une perspective 3D si vous voulez accentuer les effets plus tard */
+  perspective: 1000px; 
+}
+
+/* --- EFFETS ET ANIMATIONS DE L'IMAGE --- */
+.premium-image img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  
+  /* Transition fluide pour l'effet au survol (0.4 seconde) */
+  transition: transform 0.4s ease, box-shadow 0.4s ease, filter 0.4s ease;
+  
+  /* Ombre initiale discrète */
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+
+  /* Animation au chargement de la page */
+  animation: premiumFadeInUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  opacity: 0; /* Reste invisible avant le démarrage de l'animation */
+}
+
+/* Effet au survol (Hover) */
+.premium-image img:hover {
+  transform: translateY(-5px) scale(1.03); /* L'image s'élève et zoome légèrement */
+  /* Crée un halo lumineux doré/premium derrière l'image */
+  box-shadow: 0 15px 30px rgba(212, 175, 55, 0.3); 
+  filter: brightness(1.05); /* Légère augmentation de la luminosité */
+  cursor: pointer;
+}
+
+/* Définition de l'animation d'apparition */
+@keyframes premiumFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px); /* Part de 30px plus bas */
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);    /* Arrive à sa position initiale */
+  }
+}
+
+/* Style optionnel pour le grand titre */
+.premium-title {
+  font-size: 2rem;
+  margin-bottom: 15px;
+}
+
+/* Responsive : sur mobile, l'image passe en dessous du texte */
+@media (max-width: 768px) {
+  .premium-container {
+    flex-direction: column;
+    text-align: center;
+  }
+  .premium-image {
+    text-align: center;
+    order: 2;
+  }
+}
+</style>
+
+</head>
+
+<body>
+
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<!-- ===================== EN-TETE ===================== -->
+<header class="barre">
+  <div class="coquille">
+    <div class="marque">
+      <span class="losange">&#9670;</span>
+      <span class="nom"><b>MODE 83</b> · Atelier TSSR</span>
+    </div>
+    <!-- ═══ MÉTÉO TEMPS RÉEL ═══ -->
+    <div class="weather-pill ms-lg-2 me-lg-1"
+        id="weatherPill"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-label="Chargement de la météo…"
+        title="Localisation en cours…">
+        <span class="weather-icon" id="weatherIcon" aria-hidden="true">🌡️</span>
+        <span class="weather-temp"     id="weatherTemp">--°</span>
+        <span class="weather-city"     id="weatherCity">Localisation…</span>
+        <span class="weather-live-dot" id="weatherLiveDot" aria-hidden="true"></span>
+    </div>
+    <!-- ═══ MÉTÉO TEMPS RÉEL ═══ -->
+    <div class="horloge" id="horloge" aria-live="off"><span class="point">&#9679;</span> <span id="horloge-texte">--:--:--</span></div>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- ===================== HERO ===================== -->
+<div class="hero">
+  <div class="coquille">
+    <span class="eyebrow reveal">PowerShell · Windows 10/11 natif</span>
+    <div class="premium-container">
+    <div class="premium-text">
+    <h1 class="reveal">Donnez un rendu <em>premium</em> à toutes vos commandes PowerShell</h1>
+    <p class="lede reveal">Des cadres dorés, des titres élégants, des couleurs claires : <br> un affichage soigné pour <b>n'importe quelle commande</b>, sans installer quoi que ce soit. Suivez les étapes, copiez-collez, c'est à vous de faire.</p>
+    </div>
+    <div class="premium-image">
+    <img src="images/favicon.webp" alt="Aperçu rendu premium PowerShell">
+  </div>
+    </div>
+
+    <figure class="console reveal" role="img" aria-label="Aperçu d'un résultat PowerShell encadré d'un cadre doré, avec le titre « Espace disque » et un tableau de disques.">
+      <div class="console-haut">
+        <span class="pastille"></span><span class="pastille"></span><span class="pastille or"></span>
+        <span class="titre">Windows PowerShell — rendu premium</span>
+      </div>
+      <pre class="console-corps" id="apercu-console">Chargement de l'aperçu…</pre>
+      <figcaption class="legende-console">Voici le résultat que vous obtiendrez. La recette est juste en dessous.</figcaption>
+    </figure>
+
+    <div class="prerequis">
+      <div class="prq reveal">
+        <div class="ic">&#9670;</div>
+        <h2>Aucune installation</h2>
+        <p>PowerShell est déjà présent sur Windows 10 et 11. <br> Rien à télécharger.</p>
+      </div>
+      <div class="prq reveal">
+        <div class="ic">&#9670;</div>
+        <h2>Zéro prérequis</h2>
+        <p>Pas besoin de savoir coder. <br> On avance pas à pas, <br> en copier-coller.</p>
+      </div>
+      <div class="prq reveal">
+        <div class="ic">&#9670;</div>
+        <h2>En autonomie</h2>
+        <p>Chaque bloc se copie d'un clic. <br> Vous gardez la recette pour toujours.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== INTRO / PRINCIPE ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">Le principe en une phrase</div>
+      <h2>Trois ingrédients, et tout devient élégant</h2>
+      <p>L'affichage premium repose sur trois choses simples : <br> <b>l'UTF-8</b> pour dessiner des cadres, <b>la couleur</b> pour guider l'œil, et <b>quelques petites fonctions</b> que l'on réutilise partout. <br> On les met en place dans l'ordre, étape par étape.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ETAPE 1 ===================== -->
+<section>
+  <div class="coquille">
+
+    <div class="etape reveal">
+      <div class="numero">01<span class="petit">Ouvrir</span></div>
+      <div class="etape-corps">
+        <h3>Ouvrir PowerShell</h3>
+        <p>Appuyez sur la touche <span class="kbd">&#8862; Windows</span>, tapez <b>PowerShell</b>, puis appuyez sur <span class="kbd">Entrée</span>. <br>  Une fenêtre sombre ou bleue s'ouvre : c'est votre console. Tout ce qui suit se passe ici.</p>
+        <div class="astuce"><span>&#9670;</span><span><b>Bon à savoir :</b> <br> la version « Windows PowerShell » (la bleu nuit) suffit. <br> Inutile d'être administrateur pour cet atelier.</span></div>
+      </div>
+    </div>
+
+    <!-- ETAPE 2 -->
+    <div class="etape reveal">
+      <div class="numero">02<span class="petit">UTF-8</span></div>
+      <div class="etape-corps">
+        <h3>Activer l'UTF-8 (pour les beaux cadres)</h3>
+        <p>Les traits dorés des cadres sont des caractères spéciaux. <br> Pour que la console sache les dessiner, on tape cette ligne <b>une seule fois</b> par session. <br> <b>Copiez-la, collez-la dans la console (clic droit = coller), puis <span class="kbd">Entrée</span>.</b></p>
+        <div class="code-carte" data-copiable>
+          <div class="code-haut"><span class="etiquette">étape 2 · encodage</span><button class="copier" type="button">Copier</button></div>
+<pre><span class="cmt"># À taper en premier dans la console (une seule fois par session)</span>
+<span class="cle">[Console]</span>::OutputEncoding = <span class="cle">[System.Text.Encoding]</span>::UTF8</pre>
+        </div>
+        <p>Rien ne s'affiche ? C'est normal et c'est bon signe : la console est prête.</p>
+      </div>
+    </div>
+
+    <!-- ETAPE 3 -->
+    <div class="etape reveal">
+      <div class="numero">03<span class="petit">Couleur</span></div>
+      <div class="etape-corps">
+        <h3>La couleur, la première brique</h3>
+        <p>La commande <code class="kbd">Write-Host</code> affiche du texte. <br> On lui ajoute <code class="kbd">-ForegroundColor</code> pour choisir la couleur. <br> Essayez :</p>
+        <div class="code-carte" data-copiable>
+          <div class="code-haut"><span class="etiquette">étape 3 · couleurs</span><button class="copier" type="button">Copier</button></div>
+<pre><span class="cmt"># Afficher un texte en couleur</span>
+<span class="cle">Write-Host</span> <span class="txt">"Bonjour les TSSR !"</span> -ForegroundColor Yellow
+
+<span class="cmt"># Enchaîner deux couleurs sur la même ligne avec -NoNewline</span>
+<span class="cle">Write-Host</span> <span class="txt">"État : "</span> -NoNewline -ForegroundColor Gray
+<span class="cle">Write-Host</span> <span class="txt">"OK"</span> -ForegroundColor Green</pre>
+        </div>
+        <div class="astuce"><span>&#9670;</span><span><b>Couleurs disponibles :</b> Yellow, DarkYellow (nos ors), Gray, Green, Red, Cyan, White… Le mot <code class="kbd">-NoNewline</code> veut dire « ne pas aller à la ligne », pour coller deux couleurs côte à côte.</span>
+        
+        </div>
+        <br><b>À retenir :</b>
+        <br><code class="kbd">-ForegroundColor</code>
+permet de choisir la couleur du texte affiché par Write-Host. <br>
+        <code class="kbd">-NoNewline</code>
+indique à Write-Host de ne pas passer à la ligne après l'affichage du premier texte. <br> Cela permet d'enchaîner plusieurs appels à Write-Host avec des couleurs différentes pour obtenir un rendu premium directement dans la console Windows PowerShell, sans installer le moindre module.
+      </div>
+      
+        
+      
+    </div>
+
+    <!-- ETAPE 4 -->
+    <div class="etape reveal">
+      <div class="numero">04<span class="petit">Cadres</span></div>
+      <div class="etape-corps">
+        <h3>Les caractères d'encadrement, sans prise de tête</h3>
+        <p>Chaque trait d'un cadre a un <b>code</b>. <br> On l'obtient avec <code class="kbd">[char]0x…</code>. <br> Pas besoin de retenir les codes : on les rangera dans des variables. <br> Pour comprendre, testez :</p>
+        <div class="code-carte" data-copiable>
+          <div class="code-haut"><span class="etiquette">étape 4 · caractères</span><button class="copier" type="button">Copier</button></div>
+<pre><span class="cmt"># Un caractère de cadre = un code [char]0x....</span>
+<span class="var">$h</span> = <span class="cle">[char]</span>0x2550   <span class="cmt"># le trait double horizontal  ═</span>
+<span class="var">$v</span> = <span class="cle">[char]</span>0x2551   <span class="cmt"># la barre double verticale   ║</span>
+
+<span class="cmt"># On peut répéter un caractère comme du texte</span>
+<span class="cle">Write-Host</span> (<span class="txt">"$h"</span> * 20) -ForegroundColor Yellow</pre>
+        </div>
+        <p>Vous voyez une belle ligne dorée s'afficher. C'est la base de tous nos cadres.</p>
+        <p>Une astuce très pratique sous PowerShell
+vous pouvez explorer une plage complète de caractères directement dans la console :</p>
+<p>
+  0x2500..0x257F | ForEach-Object {
+    "{0:X4}  {1}" -f $_, [char]$_
+}
+</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===================== ETAPE 5 : LA BOITE A OUTILS ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">Étape 05 · le cœur du guide</div>
+      <h2>La boîte à outils premium</h2>
+      <p>Voici le bloc à copier en entier. <br> Il contient l'UTF-8 et <b>trois petites fonctions</b> réutilisables. <br> Collez-le une fois dans la console : vos outils premium sont prêts. <br> Chaque ligne est commentée en français pour que vous compreniez ce qu'elle fait.</p>
+    </div>
+
+    <div class="code-carte maitre reveal" data-copiable>
+      <div class="code-haut"><span class="etiquette">boîte à outils complète</span><button class="copier" type="button">Tout copier</button></div>
+<pre><span class="cmt"># ============================================================
+#  BOÎTE À OUTILS « AFFICHAGE PREMIUM » — MODE 83 / TSSR
+#  À copier-coller telle quelle dans la console PowerShell.
+#  100% natif Windows 10/11 — Aucun module à installer.
+# ============================================================</span>
+
+<span class="cmt"># --- 1. On active l'UTF-8 pour afficher les beaux cadres ---</span>
+<span class="cle">[Console]</span>::OutputEncoding = <span class="cle">[System.Text.Encoding]</span>::UTF8
+
+<span class="cmt"># --- 2. Un titre encadré doré (le « premium ») ---</span>
+<span class="cle">function</span> <span class="cle">Show-Titre</span> {
+    <span class="cmt"># Le texte du titre à afficher dans le cadre</span>
+    <span class="cle">param</span>([<span class="cle">Parameter</span>(Mandatory)][<span class="cle">string</span>]<span class="var">$Titre</span>)
+    <span class="cmt"># Les caractères du cadre, construits par leur code Unicode</span>
+    <span class="var">$TL</span> = <span class="cle">[char]</span>0x2554; <span class="var">$TR</span> = <span class="cle">[char]</span>0x2557   <span class="cmt"># coins du haut    ╔ ╗</span>
+    <span class="var">$BL</span> = <span class="cle">[char]</span>0x255A; <span class="var">$BR</span> = <span class="cle">[char]</span>0x255D   <span class="cmt"># coins du bas     ╚ ╝</span>
+    <span class="var">$H</span>  = <span class="cle">[char]</span>0x2550; <span class="var">$V</span>  = <span class="cle">[char]</span>0x2551   <span class="cmt"># traits ═ et ║</span>
+    <span class="var">$D</span>  = <span class="cle">[char]</span>0x25C6                        <span class="cmt"># losange d'accent ◆</span>
+    <span class="cmt"># Largeur intérieure du cadre (en caractères)</span>
+    <span class="var">$w</span> = 60
+    <span class="cmt"># On prépare la ligne du titre, complétée par des espaces</span>
+    <span class="var">$ligne</span> = <span class="txt">"  $D  $Titre"</span>
+    <span class="cle">if</span> (<span class="var">$ligne</span>.Length -lt <span class="var">$w</span>) { <span class="var">$ligne</span> = <span class="var">$ligne</span> + (<span class="txt">" "</span> * (<span class="var">$w</span> - <span class="var">$ligne</span>.Length)) }
+    <span class="cle">else</span> { <span class="var">$ligne</span> = <span class="var">$ligne</span>.Substring(0, <span class="var">$w</span>) }
+    <span class="cmt"># Affichage : bord haut, ligne du titre, bord bas</span>
+    <span class="cle">Write-Host</span> <span class="txt">""</span>
+    <span class="cle">Write-Host</span> (<span class="txt">"  $TL"</span> + (<span class="txt">"$H"</span> * <span class="var">$w</span>) + <span class="txt">"$TR"</span>) -ForegroundColor DarkYellow
+    <span class="cle">Write-Host</span> <span class="txt">"  $V"</span> -NoNewline -ForegroundColor DarkYellow
+    <span class="cle">Write-Host</span> <span class="var">$ligne</span> -NoNewline -ForegroundColor Yellow
+    <span class="cle">Write-Host</span> <span class="txt">"$V"</span> -ForegroundColor DarkYellow
+    <span class="cle">Write-Host</span> (<span class="txt">"  $BL"</span> + (<span class="txt">"$H"</span> * <span class="var">$w</span>) + <span class="txt">"$BR"</span>) -ForegroundColor DarkYellow
+    <span class="cle">Write-Host</span> <span class="txt">""</span>
+}
+
+<span class="cmt"># --- 3. Un petit message coloré (info / succès / alerte) ---</span>
+<span class="cle">function</span> <span class="cle">Show-Message</span> {
+    <span class="cle">param</span>(
+        [<span class="cle">Parameter</span>(Mandatory)][<span class="cle">string</span>]<span class="var">$Texte</span>,
+        [<span class="cle">ValidateSet</span>(<span class="txt">"Info"</span>,<span class="txt">"Succes"</span>,<span class="txt">"Alerte"</span>)][<span class="cle">string</span>]<span class="var">$Type</span> = <span class="txt">"Info"</span>
+    )
+    <span class="cmt"># Le chevron d'accent en tête de ligne  ❯</span>
+    <span class="var">$puce</span> = <span class="cle">[char]</span>0x276F
+    <span class="cmt"># La couleur dépend du type de message</span>
+    <span class="var">$couleur</span> = <span class="cle">switch</span> (<span class="var">$Type</span>) {
+        <span class="txt">"Succes"</span> { <span class="txt">"Green"</span> }
+        <span class="txt">"Alerte"</span> { <span class="txt">"Red"</span> }
+        <span class="cle">default</span>  { <span class="txt">"Cyan"</span> }
+    }
+    <span class="cmt"># Affichage du chevron puis du texte, dans la même couleur</span>
+    <span class="cle">Write-Host</span> <span class="txt">"  $puce "</span> -NoNewline -ForegroundColor <span class="var">$couleur</span>
+    <span class="cle">Write-Host</span> <span class="var">$Texte</span> -ForegroundColor <span class="var">$couleur</span>
+}
+
+<span class="cmt"># --- 4. LA fonction magique : encadrer le résultat de N'IMPORTE QUELLE commande ---</span>
+<span class="cle">function</span> <span class="cle">Show-Resultat</span> {
+    <span class="cmt"># Un titre, et la commande à exécuter (entre accolades)</span>
+    <span class="cle">param</span>(
+        [<span class="cle">Parameter</span>(Mandatory)][<span class="cle">string</span>]<span class="var">$Titre</span>,
+        [<span class="cle">Parameter</span>(Mandatory)][<span class="cle">scriptblock</span>]<span class="var">$Commande</span>
+    )
+    <span class="cmt"># On affiche d'abord le titre encadré</span>
+    <span class="cle">Show-Titre</span> <span class="var">$Titre</span>
+    <span class="cmt"># On exécute la commande et on laisse PowerShell mettre en forme le résultat</span>
+    &amp; <span class="var">$Commande</span> | <span class="cle">Out-Host</span>
+    <span class="cmt"># On ferme avec un trait doré sous le résultat  ─</span>
+    <span class="var">$trait</span> = <span class="cle">[char]</span>0x2500
+    <span class="cle">Write-Host</span> (<span class="txt">"   "</span> + (<span class="txt">"$trait"</span> * 60)) -ForegroundColor DarkYellow
+    <span class="cle">Write-Host</span> <span class="txt">""</span>
+}</pre>
+    </div>
+    <p class="reveal" style="color:var(--texte-doux);margin-top:1rem">Collé ? Aucune erreur rouge n'apparaît ? Parfait. <br> Vos trois fonctions <code class="kbd">Show-Titre</code>, <code class="kbd">Show-Message</code> et <code class="kbd">Show-Resultat</code> sont maintenant disponibles.</p>
+  </div>
+</section>
+
+<!-- ===================== ETAPE 6 : UTILISER PARTOUT ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">Étape 06 · le réflexe à garder</div>
+      <h2>L'utiliser sur n'importe quelle commande</h2>
+      <p>Le secret tient en une phrase : <b>mettez votre commande entre accolades</b> <code class="kbd">{ … }</code> et donnez-lui un titre. <code class="kbd">Show-Resultat</code> s'occupe du cadre et de la mise en forme. <br> Voici trois exemples prêts à l'emploi.</p>
+    </div>
+
+    <div class="code-carte reveal" data-copiable>
+      <div class="code-haut"><span class="etiquette">exemples · à tester</span><button class="copier" type="button">Copier</button></div>
+<pre><span class="cmt"># (La boîte à outils doit être collée avant, voir étape 5)</span>
+
+<span class="cmt"># Exemple 1 : l'espace disque</span>
+<span class="cle">Show-Resultat</span> <span class="txt">"Espace disque"</span> { <span class="cle">Get-Volume</span> }
+
+<span class="cmt"># Exemple 2 : le top 5 des processus les plus gourmands en mémoire</span>
+<span class="cle">Show-Resultat</span> <span class="txt">"Top 5 processus (mémoire)"</span> {
+    <span class="cle">Get-Process</span> | <span class="cle">Sort-Object</span> WS -Descending |
+        <span class="cle">Select-Object</span> -First 5 Name, Id, @{ N = <span class="txt">"Mo"</span>; E = { [<span class="cle">math</span>]::Round(<span class="var">$_</span>.WS / 1MB) } }
+}
+
+<span class="cmt"># Exemple 3 : les services en cours d'exécution</span>
+<span class="cle">Show-Resultat</span> <span class="txt">"Services en cours"</span> {
+    <span class="cle">Get-Service</span> | <span class="cle">Where-Object</span> { <span class="var">$_</span>.Status -eq <span class="txt">"Running"</span> } |
+        <span class="cle">Select-Object</span> -First 8 Name, DisplayName
+}
+
+<span class="cmt"># Bonus : un message de succès</span>
+<span class="cle">Show-Message</span> <span class="txt">"Affichage premium activé !"</span> Succes</pre>
+    </div>
+
+    <div class="astuce reveal" style="max-width:62ch"><span>&#9670;</span><span><b>La règle d'or :</b> <br> Tout ce qui s'affichait déjà avec une commande s'affiche pareil — mais encadré et titré. <br> Vous pouvez donc encadrer <em>vos propres</em> commandes, sans rien réécrire.</span></div>
+  </div>
+</section>
+
+<!-- ===================== ETAPE 7 : RENDRE PERMANENT ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">Étape 07 · pour ne plus jamais recommencer</div>
+      <h2>Le garder pour toujours (le profil)</h2>
+      <p>Pour éviter de recoller la boîte à outils à chaque fois, on la range dans le <b>profil</b> PowerShell  <br> un fichier qui se charge tout seul à l'ouverture de la console. <br> Trois lignes, et c'est réglé à vie.</p>
+    </div>
+
+    <div class="code-carte reveal" data-copiable>
+      <div class="code-haut"><span class="etiquette">étape 7 · profil</span><button class="copier" type="button">Copier</button></div>
+<pre><span class="cmt"># 1) Créer le fichier profil s'il n'existe pas encore</span>
+<span class="cle">if</span> (!(<span class="cle">Test-Path</span> <span class="var">$PROFILE</span>)) { <span class="cle">New-Item</span> -ItemType File -Path <span class="var">$PROFILE</span> -Force }
+
+<span class="cmt"># 2) Ouvrir le profil dans le Bloc-notes</span>
+<span class="cle">notepad</span> <span class="var">$PROFILE</span>
+
+<span class="cmt"># 3) Coller la BOÎTE À OUTILS complète (étape 5) dedans, enregistrer, fermer.</span>
+<span class="cmt"># 4) Fermer puis rouvrir PowerShell : tout est déjà prêt, partout !</span></pre>
+    </div>
+
+    <div class="astuce reveal" style="max-width:62ch"><span>&#9670;</span><span><b>Si PowerShell refuse de charger le profil</b> (message rouge sur les scripts), exécutez une seule fois&nbsp;: <code class="kbd">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> puis répondez <span class="kbd">O</span>. C'est sûr : cela autorise vos propres scripts locaux.</span></div>
+  </div>
+</section>
+
+<!-- ===================== DEPANNAGE ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">Si quelque chose cloche</div>
+      <h2>Dépannage express</h2>
+      <p>Deux petits soucis classiques, et leur solution en dix secondes.</p>
+    </div>
+    <div class="depannage">
+      <div class="bug reveal">
+        <div class="sympt"><span class="ic">&#9888;</span> Les cadres s'affichent en « ? » ou en carrés</div>
+        <p>Deux causes possibles. <br> D'abord, vérifiez que vous avez bien tapé la ligne UTF-8 (étape 2). <br> Ensuite, choisissez une police moderne&nbsp;: clic droit sur la barre de titre de la console &rarr; <b>Propriétés</b> &rarr; onglet <b>Police</b> &rarr; choisissez <code>NSimSun</code> ou <code>Cascadia Mono</code>.</p>
+      </div>
+      <div class="bug reveal">
+        <div class="sympt"><span class="ic">&#9888;</span> « Le terme Show-Resultat n'est pas reconnu »</div>
+        <p>Les fonctions ne sont pas encore chargées dans cette fenêtre. <br> Recollez la <b>boîte à outils</b> de l'étape 5, ou suivez l'étape 7 pour qu'elle se charge automatiquement à chaque ouverture.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== AIDE-MEMOIRE ===================== -->
+<section>
+  <div class="coquille">
+    <div class="tete-section reveal">
+      <div class="sur">À garder sous la main</div>
+      <h2>Aide-mémoire</h2>
+      <p>Les caractères de cadre et les couinements de couleur les plus utiles, en un coup d'œil.</p>
+    </div>
+    <div class="memo">
+      <div class="memo-carte reveal">
+        <h3>Caractères de cadre</h3>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="gly">&#9556;</td><td class="cod">[char]0x2554</td><td class="nom">Coin haut-gauche</td></tr>
+            <tr><td class="gly">&#9559;</td><td class="cod">[char]0x2557</td><td class="nom">Coin haut-droit</td></tr>
+            <tr><td class="gly">&#9562;</td><td class="cod">[char]0x255A</td><td class="nom">Coin bas-gauche</td></tr>
+            <tr><td class="gly">&#9565;</td><td class="cod">[char]0x255D</td><td class="nom">Coin bas-droit</td></tr>
+            <tr><td class="gly">&#9552;</td><td class="cod">[char]0x2550</td><td class="nom">Trait horizontal</td></tr>
+            <tr><td class="gly">&#9553;</td><td class="cod">[char]0x2551</td><td class="nom">Barre verticale</td></tr>
+            <tr><td class="gly">&#9568;</td><td class="cod">[char]0x2560</td><td class="nom">Jonction gauche</td></tr>
+            <tr><td class="gly">&#9571;</td><td class="cod">[char]0x2563</td><td class="nom">Jonction droite</td></tr>
+            <tr><td class="gly">&#9670;</td><td class="cod">[char]0x25C6</td><td class="nom">Losange d'accent</td></tr>
+            <tr><td class="gly">&#10095;</td><td class="cod">[char]0x276F</td><td class="nom">Chevron</td></tr>
+            <tr><td class="gly">&#9472;</td><td class="cod">[char]0x2500</td><td class="nom">Trait fin (clôture)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="memo-carte reveal">
+        <h3>Couleurs &amp; rôles</h3>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#c9a227"></span>Yellow</td><td class="nom">Titres, accents dorés</td></tr>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#8a6f1c"></span>DarkYellow</td><td class="nom">Bordures, filets</td></tr>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#a8a399"></span>Gray</td><td class="nom">Texte courant</td></tr>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#5fce92"></span>Green</td><td class="nom">Succès, état OK</td></tr>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#e9756b"></span>Red</td><td class="nom">Alerte, erreur</td></tr>
+            <tr><td class="cod"><span class="pastille-coul" style="background:#69c7d6"></span>Cyan</td><td class="nom">Information</td></tr>
+          </tbody>
+        </table>
+        <div class="astuce" style="margin-top:1.1rem"><span>&#9670;</span><span>Le mot-clé <code class="kbd">-NoNewline</code> colle deux couleurs sur une même ligne. <br> C'est lui qui permet un bord doré <em>et</em> un texte clair côte à côte.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     AJOUT ADDITIF · BOUTON « IMPRIMER / PDF » + FEUILLE @media print
+     Aucune ligne existante modifiee : bloc insere avant le pied.
+     ============================================================ -->
+<!-- <button id="bouton-imprimer" type="button" aria-label="Imprimer ce guide ou l'enregistrer en PDF">
+  <span aria-hidden="true">&#10515;</span> Imprimer / PDF
+</button> -->
+
+<style id="impression-mode83">
+/* --- Le bouton flottant (ecran uniquement) --- */
+#bouton-imprimer{
+  position:fixed;right:clamp(1rem,3vw,2rem);bottom:clamp(1rem,3vw,2rem);z-index:60;
+  display:inline-flex;align-items:center;gap:.55rem;cursor:pointer;
+  font-family:var(--mono);font-weight:700;font-size:.86rem;letter-spacing:.02em;
+  color:#1a1408;background:linear-gradient(180deg,var(--or-clair),var(--or));
+  border:1px solid var(--or-pale);border-radius:999px;
+  padding:.78rem 1.25rem;
+  box-shadow:0 12px 30px -10px rgba(201,162,39,.6),0 2px 6px rgba(0,0,0,.4);
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+#bouton-imprimer:hover{transform:translateY(-2px);filter:brightness(1.06);
+  box-shadow:0 18px 40px -12px rgba(201,162,39,.7),0 2px 8px rgba(0,0,0,.5)}
+#bouton-imprimer:active{transform:translateY(0)}
+#bouton-imprimer:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* ============================================================
+   FEUILLE D'IMPRESSION PREMIUM  (papier clair, lisible basse vision)
+   Objectif : aucun debordement, aucune coupure de bloc, pas de
+   page blanche, contrastes eleves, gros corps de texte.
+   ============================================================ */
+@media print{
+  /* Marges de page genereuses et confortables */
+  @page{ margin:15mm 14mm 16mm 14mm; }
+
+  /* On force un fond papier blanc et une encre tres lisible */
+  html,body{
+    background:#ffffff !important;color:#16140f !important;
+    font-size:12.5pt !important;line-height:1.55 !important;
+  }
+  /* On retire le grain et les halos dores (economie d'encre + nettete) */
+  body::before{ display:none !important; }
+
+  /* On masque ce qui ne sert pas sur papier */
+  .barre,#bouton-imprimer,.console,.legende-console,.horloge{ display:none !important; }
+
+  /* Les animations d'apparition sont neutralisees a l'impression */
+  .reveal{ opacity:1 !important;transform:none !important; }
+
+  /* Largeur pleine, pas de marges laterales superflues */
+  .coquille{ max-width:none !important;padding:0 !important; }
+  .hero{ padding:0 0 .4cm !important; }
+  section{ padding:.45cm 0 !important; }
+
+  /* Tous les liens en noir souligne (lisibles imprimes) */
+  a{ color:#16140f !important;text-decoration:underline !important; }
+
+  /* Titres : dimensions papier + on garde le titre avec sa suite */
+  h1{ font-size:25pt !important;line-height:1.08 !important; }
+  h1 em{ color:#8a6a12 !important; }
+  .tete-section h2{ font-size:18pt !important;color:#16140f !important; }
+  .tete-section .sur,.eyebrow,.code-haut .etiquette,.numero .petit{ color:#8a6a12 !important; }
+  .eyebrow{ border-color:#c9a227 !important;background:transparent !important; }
+  .eyebrow::before{ background:#c9a227 !important;box-shadow:none !important; }
+
+  /* On evite les coupures au mauvais endroit */
+  .etape,.tete-section,.prq,.bug,.memo-carte,.astuce,
+  .code-carte:not(.maitre){ break-inside:avoid;page-break-inside:avoid; }
+  h1,h2,h3{ break-after:avoid;page-break-after:avoid; }
+  p{ orphans:3;widows:3; }
+
+  /* Numeros d'etape en bronze dore lisible */
+  .numero{ color:#9a7a1a !important; }
+
+  /* Cartes & encadres : fond clair, bord dore, ombres supprimees */
+  .prq,.bug,.memo-carte,.astuce,.code-carte,.console{
+    background:#ffffff !important;color:#16140f !important;
+    border:1px solid #c9a227 !important;box-shadow:none !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .astuce{ background:#fbf6e6 !important;border-left:3px solid #c9a227 !important; }
+  .astuce b{ color:#8a6a12 !important; }
+
+  /* CODE : fond creme, retour a la ligne automatique (zero debordement) */
+  .code-carte{ background:#faf6ec !important; }
+  .code-haut{ background:#f1e9d4 !important;border-bottom:1px solid #d9c79a !important; }
+  .code-haut .copier{ display:none !important; }
+  .code-haut .etiquette::before{ color:#8a6a12 !important;background:#efe4c6 !important; }
+  .code-carte pre{
+    white-space:pre-wrap !important;     /* coupe proprement les lignes longues */
+    word-break:break-word;overflow-wrap:anywhere;
+    color:#1d1a14 !important;font-size:9.5pt !important;line-height:1.5 !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  /* Coloration code lisible sur papier (le commentaire reste reconnaissable) */
+  .code-carte pre .cmt{ color:#7a6326 !important;font-style:italic; }
+  .code-carte pre .cle{ color:#16140f !important;font-weight:700; }
+  .code-carte pre .var{ color:#3a3320 !important; }
+  .code-carte pre .txt{ color:#3a3320 !important; }
+
+  /* Aide-memoire : glyphes et codes bien noirs */
+  .tbl .gly{ color:#8a6a12 !important; }
+  .tbl .cod{ color:#3a3320 !important; }
+  .kbd{ background:#f1e9d4 !important;border:1px solid #d9c79a !important;color:#16140f !important; }
+
+  /* Pied de page discret */
+  .pied{ border-top:1px solid #c9a227 !important;color:#3a3320 !important;margin-top:.6cm !important; }
+  .pied .nom,.pied .nom b{ color:#16140f !important; }
+}
+</style>
+
+<script>
+/* Branche le bouton sur l'impression (additif, ne touche a rien d'existant) */
+(function(){
+  var b=document.getElementById('bouton-imprimer');
+  if(b){ b.addEventListener('click', function(){ window.print(); }); }
+})();
+</script>
+
+<!-- ===================== PIED ===================== -->
+<footer class="pied">
+  <div class="coquille">
+    <div class="marque">
+      <span class="losange" style="color:var(--or)">&#9670;</span>
+      <span class="nom">Centre de formation <b style="color:var(--or-clair)">MODE 83</b> — Draguignan · Atelier TSSR</span>
+    </div>
+    <small>Affichage premium PowerShell · Windows 10/11 natif · 100% sans prérequis · <script>document.write(new Date().getFullYear())</script></span></small>
+  </div>
+</footer>
+
+<div class="sr" role="status" aria-live="polite" id="annonce"></div>
+
+<script>
+/* ============================================================
+   1. HORLOGE EN TEMPS REEL (format francais)
+   ============================================================ */
+(function(){
+  var cible = document.getElementById('horloge-texte');
+  if(!cible) return;
+  function tic(){
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2,'0');
+    var mm = String(d.getMinutes()).padStart(2,'0');
+    var ss = String(d.getSeconds()).padStart(2,'0');
+    cible.textContent = hh + ':' + mm + ':' + ss;
+  }
+  tic();
+  setInterval(tic, 1000);
+})();
+
+/* ============================================================
+   2. APERCU CONSOLE (rendu cible, construit proprement)
+   On dessine ici exactement ce que produira Show-Resultat.
+   ============================================================ */
+(function(){
+  var hote = document.getElementById('apercu-console');
+  if(!hote) return;
+
+  // Caracteres de cadre (memes codes que dans PowerShell)
+  var TL='\u2554', TR='\u2557', BL='\u255A', BR='\u255D',
+      H='\u2550', V='\u2551', D='\u25C6', FIN='\u2500';
+  var W = 52; // largeur interieure de l'apercu
+
+  // Petit utilitaire : complete une chaine a la largeur W
+  function pad(t){ t = t || ''; if(t.length>=W) return t.slice(0,W); return t + ' '.repeat(W-t.length); }
+  function span(cls,t){ var s=document.createElement('span'); if(cls) s.className=cls; s.textContent=t; return s; }
+  function ligne(){ var f=document.createDocumentFragment(); for(var i=0;i<arguments.length;i++){f.appendChild(arguments[i]);} f.appendChild(document.createTextNode('\n')); return f; }
+
+  hote.textContent = '';
+  var frag = document.createDocumentFragment();
+
+  // Bord haut
+  frag.appendChild(ligne(span('or','  '+TL+H.repeat(W)+TR)));
+  // Titre encadre
+  var titre = document.createDocumentFragment();
+  titre.appendChild(span('or','  '+V));
+  titre.appendChild(span('or-vif', pad('  '+D+'  Espace disque')));
+  titre.appendChild(span('or', V));
+  frag.appendChild(ligne(titre));
+  // Bord bas
+  frag.appendChild(ligne(span('or','  '+BL+H.repeat(W)+BR)));
+  frag.appendChild(document.createTextNode('\n'));
+  // Resultat simule (style Get-Volume)
+  frag.appendChild(ligne(span('faible', '  DriveLetter  FileSystemLabel  FileSystem  SizeRemaining      Size')));
+  frag.appendChild(ligne(span('faible', '  -----------  ---------------  ----------  -------------      ----')));
+  frag.appendChild(ligne(span('gris',   '  C            Windows          NTFS            118,4 Go   476,9 Go')));
+  frag.appendChild(ligne(span('gris',   '  D            Donnees          NTFS            842,1 Go   931,5 Go')));
+  frag.appendChild(document.createTextNode('\n'));
+  // Trait de cloture
+  frag.appendChild(ligne(span('or', '   '+FIN.repeat(W+1))));
+
+  hote.appendChild(frag);
+})();
+
+/* ============================================================
+   3. BOUTONS « COPIER » sur chaque bloc de code
+   ============================================================ */
+(function(){
+  var annonce = document.getElementById('annonce');
+  document.querySelectorAll('[data-copiable]').forEach(function(carte){
+    var btn = carte.querySelector('.copier');
+    var pre = carte.querySelector('pre');
+    if(!btn || !pre) return;
+    btn.addEventListener('click', function(){
+      var texte = pre.innerText;               // innerText => texte affiche, entites decodees (& correct)
+      var fini = function(){
+        var avant = btn.textContent;
+        btn.textContent = 'Copié \u2713';
+        btn.classList.add('ok');
+        if(annonce) annonce.textContent = 'Code copié dans le presse-papiers.';
+        setTimeout(function(){ btn.textContent = avant; btn.classList.remove('ok'); }, 1800);
+      };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(texte).then(fini, function(){ secours(texte, fini); });
+      } else {
+        secours(texte, fini);
+      }
+    });
+  });
+  // Solution de repli si le presse-papiers moderne est indisponible
+  function secours(texte, fini){
+    var z = document.createElement('textarea');
+    z.value = texte; z.setAttribute('readonly','');
+    z.style.position='absolute'; z.style.left='-9999px';
+    document.body.appendChild(z); z.select();
+    try{ document.execCommand('copy'); fini(); }catch(e){}
+    document.body.removeChild(z);
+  }
+})();
+
+/* ============================================================
+   4. APPARITION AU DEFILEMENT (reveal)
+   ============================================================ */
+(function(){
+  var elements = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    elements.forEach(function(el){ el.classList.add('vu'); });
+    return;
+  }
+  var obs = new IntersectionObserver(function(entrees){
+    entrees.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('vu'); obs.unobserve(e.target); }
+    });
+  }, { threshold:.12, rootMargin:'0px 0px -8% 0px' });
+  elements.forEach(function(el){ obs.observe(el); });
+})();
+</script>
+<!-- ============================================================
+     AJOUT ADDITIF · MODE CLAIR / SOMBRE + PLANCHER DE LISIBILITE
+     Aucune ligne existante modifiee. Le theme bascule en
+     redefinissant les variables CSS sous html[data-theme="light"].
+     Le pre-rendu suit prefers-color-scheme (aucun clignotement).
+     Tous les textes et codes : taille minimale 1.08rem.
+     ============================================================ -->
+<style id="theme-mode83">
+/* --- Palette CLAIRE : pre-rendu systeme, sans clignotement --- */
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]){
+    --obsidienne-0:#efe9dc; --obsidienne-1:#faf7f0; --obsidienne-2:#ffffff; --obsidienne-3:#f3eee3;
+    --verre:rgba(255,255,255,.72); --verre-bord:rgba(138,106,18,.30);
+    --or:#b6891a; --or-clair:#8a6a12; --or-pale:#7a5d10; --or-sombre:#c9a227;
+    --texte:#1a1813; --texte-doux:#46412f; --texte-faible:#665f4c;
+    --succes:#2f8a5b; --alerte:#c0432f; --info:#2b7e8c;
+  }
+}
+/* --- Palette CLAIRE : choix explicite (bouton) --- */
+html[data-theme="light"]{
+  --obsidienne-0:#efe9dc; --obsidienne-1:#faf7f0; --obsidienne-2:#ffffff; --obsidienne-3:#f3eee3;
+  --verre:rgba(255,255,255,.72); --verre-bord:rgba(138,106,18,.30);
+  --or:#b6891a; --or-clair:#8a6a12; --or-pale:#7a5d10; --or-sombre:#c9a227;
+  --texte:#1a1813; --texte-doux:#46412f; --texte-faible:#665f4c;
+  --succes:#2f8a5b; --alerte:#c0432f; --info:#2b7e8c;
+}
+/* --- Correctifs de composants en clair --- */
+html[data-theme="light"] .barre{ background:rgba(250,247,240,.85); }
+/* La "console" reste sombre : c'est une demonstration de terminal */
+html[data-theme="light"] .console{ background:linear-gradient(180deg,#15151b,#0a0a0c); border-color:rgba(201,162,39,.40); }
+html[data-theme="light"] .console-haut{ background:rgba(0,0,0,.3); border-bottom-color:rgba(255,255,255,.06); }
+html[data-theme="light"] .console-haut .titre{ color:#6f6a60; }
+html[data-theme="light"] .console-haut .pastille{ background:#3a3a44; }
+html[data-theme="light"] .console-haut .pastille.or{ background:#c9a227; }
+html[data-theme="light"] .console-corps{ color:#cfcabf; }
+html[data-theme="light"] .console-corps .or{ color:#c9a227; }
+html[data-theme="light"] .console-corps .or-vif{ color:#f0d98a; }
+html[data-theme="light"] .console-corps .vert{ color:#5fce92; }
+html[data-theme="light"] .console-corps .gris{ color:#a8a399; }
+html[data-theme="light"] .console-corps .faible{ color:#6f6a60; }
+/* Le code en clair : fond creme doux, encre lisible */
+html[data-theme="light"] .code-carte{ background:#faf6ec; }
+html[data-theme="light"] .code-haut{ background:#f1e9d4; border-bottom-color:#d9c79a; }
+html[data-theme="light"] .code-carte pre{ color:#1d1a14; }
+html[data-theme="light"] .code-carte pre .cmt{ color:#7a6326; }
+html[data-theme="light"] .code-carte pre .cle{ color:#8a4b12; }
+html[data-theme="light"] .code-carte pre .var{ color:#1f5f86; }
+html[data-theme="light"] .code-carte pre .txt{ color:#2f6b3a; }
+html[data-theme="light"] .marque .losange{ color:var(--or); }
+/* Libelles dores : or fonce lisible (>= AA) sur fond clair */
+html[data-theme="light"] .eyebrow,
+html[data-theme="light"] .tete-section .sur,
+html[data-theme="light"] .code-haut .etiquette,
+html[data-theme="light"] .numero .petit,
+html[data-theme="light"] .memo-carte h3{ color:#8a6a12; }
+html[data-theme="light"] .numero{ color:#9a7414; }
+
+/* ============================================================
+   PLANCHER DE LISIBILITE : 1.08rem minimum pour TOUT texte/code
+   (on releve uniquement ce qui etait plus petit ; les grands
+    titres conservent leur taille).
+   ============================================================ */
+body{ font-size:1.08rem; }
+.lede{ font-size:clamp(1.08rem,2.2vw,1.3rem) !important; }
+.marque .nom,
+.horloge,
+.eyebrow,
+.tete-section .sur,
+.tete-section p,
+.prq h3, .prq p,
+.etape-corps p,
+.astuce,
+.kbd,
+.numero .petit,
+.code-haut .etiquette,
+.copier,
+.legende-console,
+.bug p, .bug code, .bug .sympt,
+.tbl, .tbl .cod,
+.memo-carte h3,
+.pied small,
+#bouton-imprimer,
+#bascule-theme{ font-size:1.08rem !important; }
+/* Le code : >= 1.08rem, interligne confortable (defilement horizontal si besoin) */
+.code-carte pre{ font-size:1.08rem !important; line-height:1.62 !important; }
+.console-corps{ font-size:clamp(1.08rem,1.7vw,1.14rem) !important; }
+/* Les eyebrows tres espacees : on reduit l'interlettrage pour rester compactes */
+.eyebrow,.tete-section .sur,.numero .petit,.code-haut .etiquette{ letter-spacing:.1em !important; }
+
+/* --- Bouton de bascule de theme (dans l'en-tete) --- */
+#bascule-theme{
+  display:inline-flex;align-items:center;gap:.5rem;cursor:pointer;
+  font-family:var(--mono);font-weight:700;line-height:1;white-space:nowrap;
+  color:var(--texte-doux);background:var(--verre);
+  border:1px solid var(--verre-bord);border-radius:999px;padding:.4rem .85rem;
+  transition:color .16s ease,border-color .16s ease,background .16s ease;
+}
+#bascule-theme:hover{ color:var(--or-clair);border-color:var(--or); }
+#bascule-theme:focus-visible{ outline:2.5px solid var(--or-clair);outline-offset:3px; }
+#bascule-theme .ic{ font-size:1em;line-height:1; }
+.barre-actions{ display:flex;align-items:center;gap:.7rem; }
+@media print{ #bascule-theme,.barre-actions{ display:none !important; } }
+</style>
+
+<script>
+/* Injecte le bouton clair/sombre dans l'en-tete et gere la bascule.
+   Aucune dependance, aucun stockage : suit le systeme tant que
+   l'utilisateur n'a pas choisi, puis respecte son choix. */
+(function(){
+  var coq=document.querySelector('.barre .coquille');
+  if(!coq) return;
+  var root=document.documentElement;
+  var userChose=false;
+  var mq=window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  function systemLight(){ return mq ? mq.matches : false; }
+  function current(){ return root.getAttribute('data-theme') || (systemLight()?'light':'dark'); }
+
+  // Regroupe l'horloge existante et le bouton a droite de l'en-tete
+  var actions=document.createElement('div'); actions.className='barre-actions';
+  var clock=document.getElementById('horloge');
+  if(clock) actions.appendChild(clock);
+  var btn=document.createElement('button');
+  btn.id='bascule-theme'; btn.type='button';
+  btn.setAttribute('aria-label','Basculer entre le theme clair et le theme sombre');
+  actions.appendChild(btn);
+  coq.appendChild(actions);
+
+  function render(){
+    var t=current();
+    // On annonce l'action proposee (l'autre theme)
+    btn.innerHTML = (t==='light')
+      ? '<span class="ic" aria-hidden="true">\u263E</span> Sombre'
+      : '<span class="ic" aria-hidden="true">\u2600</span> Clair';
+    btn.setAttribute('aria-pressed', String(t==='dark'));
+  }
+  // On fixe le theme courant des le chargement (active les correctifs clairs)
+  root.setAttribute('data-theme', current());
+  render();
+
+  btn.addEventListener('click', function(){
+    userChose=true;
+    root.setAttribute('data-theme', current()==='light' ? 'dark' : 'light');
+    render();
+  });
+  // Tant que l'utilisateur n'a pas choisi, on suit les changements systeme
+  if(mq){
+    var onChange=function(){ if(!userChose){ root.setAttribute('data-theme', systemLight()?'light':'dark'); render(); } };
+    if(mq.addEventListener) mq.addEventListener('change',onChange); else if(mq.addListener) mq.addListener(onChange);
+  }
+})();
+</script>
+
+<!-- ============================================================
+     AJOUT ADDITIF · BOUTON « RETOUR HAUT DE PAGE » PREMIUM
+     Effet ascenseur (remontee rapide) + son au depart + son a
+     l'arrivee. Aucune ligne existante modifiee : le bloc est
+     entierement autonome (HTML + CSS + JS Web Audio API).
+     Positionne au-dessus du bouton « Imprimer / PDF ».
+     ============================================================ -->
+<button id="bouton-ascenseur" type="button" aria-label="Retour en haut de la page avec effet ascenseur" hidden>
+  <span class="cabine" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 15 12 9 18 15"></polyline>
+      <line x1="12" y1="9" x2="12" y2="19"></line>
+    </svg>
+  </span>
+  <span class="etage" aria-hidden="true">▲</span>
+</button>
+
+<style id="ascenseur-mode83">
+/* --- Le bouton flottant (ecran uniquement) --- */
+#bouton-ascenseur{
+  position:fixed;
+  right:clamp(1rem,3vw,2rem);
+  /* Positionne AU-DESSUS du bouton « Imprimer / PDF » (qui reste en place) */
+  bottom:calc(clamp(1rem,3vw,2rem) + 4.4rem);
+  z-index:60;
+  width:52px;height:52px;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  color:#1a1408;
+  background:linear-gradient(180deg,var(--or-clair),var(--or));
+  border:1px solid var(--or-pale);
+  border-radius:50%;
+  box-shadow:
+    0 12px 30px -10px rgba(201,162,39,.6),
+    0 2px 6px rgba(0,0,0,.4),
+    inset 0 1px 0 rgba(255,255,255,.35);
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    filter .18s ease,
+    opacity .28s ease;
+  opacity:0;
+  transform:translateY(14px) scale(.92);
+  pointer-events:none;
+}
+/* Etat visible (declenche par le JS quand on a scrolle) */
+#bouton-ascenseur.visible{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+#bouton-ascenseur:hover{
+  transform:translateY(-3px) scale(1.04);
+  filter:brightness(1.08);
+  box-shadow:
+    0 18px 40px -12px rgba(201,162,39,.75),
+    0 2px 8px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.4);
+}
+#bouton-ascenseur:active{ transform:translateY(0) scale(.98); }
+#bouton-ascenseur:focus-visible{ outline:3px solid #fff;outline-offset:3px; }
+
+/* La « cabine » (icone fleche) */
+#bouton-ascenseur .cabine{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:100%;height:100%;
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1);
+}
+/* Petit indicateur « etage » (etoile doree qui pulse quand on monte) */
+#bouton-ascenseur .etage{
+  position:absolute;top:-6px;right:-6px;
+  width:18px;height:18px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:9px;color:var(--or-pale);
+  background:var(--obsidienne-1);
+  border:1px solid var(--or);
+  border-radius:50%;
+  opacity:0;transform:scale(.6);
+  transition:opacity .18s ease,transform .18s ease;
+}
+/* Etat « ascenseur en montee » : la cabine vibre legerement, l'etage s'allume */
+#bouton-ascenseur.monte .cabine{ animation:cabineMonte .5s ease-in-out infinite; }
+#bouton-ascenseur.monte .etage{ opacity:1;transform:scale(1);animation:etagePulse 1s ease-in-out infinite; }
+@keyframes cabineMonte{
+  0%,100%{ transform:translateY(0); }
+  50%    { transform:translateY(-2px); }
+}
+@keyframes etagePulse{
+  0%,100%{ box-shadow:0 0 0 0 rgba(232,199,102,.6); }
+  50%    { box-shadow:0 0 0 6px rgba(232,199,102,0);  }
+}
+
+/* Adaptation au mode clair (le bouton reste dore, mais bord ajuste) */
+html[data-theme="light"] #bouton-ascenseur{
+  border-color:#8a6a12;
+  box-shadow:
+    0 12px 28px -10px rgba(138,106,18,.5),
+    0 2px 6px rgba(0,0,0,.18),
+    inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-theme="light"] #bouton-ascenseur .etage{
+  background:#faf7f0;color:#8a6a12;border-color:#b6891a;
+}
+
+/* Respect des utilisateurs qui refusent les animations */
+@media (prefers-reduced-motion:reduce){
+  #bouton-ascenseur{ transition:opacity .2s ease; }
+  #bouton-ascenseur:hover{ transform:none; }
+  #bouton-ascenseur.monte .cabine{ animation:none; }
+  #bouton-ascenseur.monte .etage{ animation:none; }
+}
+
+/* Ne pas afficher a l'impression (cf. feuille @media print existante) */
+@media print{ #bouton-ascenseur{ display:none !important; } }
+</style>
+
+<script>
+/* ============================================================
+   BOUTON ASCENSEUR · retour haut de page avec sons premium
+   ------------------------------------------------------------
+   1) On affiche le bouton apres un certain defilement (> 320 px).
+   2) Au clic : son de DEPART (bip d'appel d'ascenseur, aigu).
+   3) On lance un scroll anime type ascenseur (accelere puis
+      decelere) — remontee rapide, environ 950 ms.
+   4) A l'arrivee en haut : son d'ARRIVEE (carillon deux notes,
+      style « ding-dong » d'ascenseur qui arrive a l'etage).
+   Aucune dependance externe : Web Audio API native.
+   ============================================================ */
+(function(){
+  var btn = document.getElementById('bouton-ascenseur');
+  if(!btn) return;
+
+  var SEUIL_AFFICHAGE = 320;      // px : au-dela, le bouton apparait
+  var DUREE_MONTEE    = 950;      // ms : duree du scroll (remontee rapide)
+  var reduireMouv = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- 1. Affichage/masquage selon la position du defilement ---- */
+  function majVisibilite(){
+    var y = window.pageYOffset || document.documentElement.scrollTop;
+    if(y > SEUIL_AFFICHAGE){ btn.hidden = false; btn.classList.add('visible'); }
+    else                    { btn.classList.remove('visible'); }
+  }
+  window.addEventListener('scroll', majVisibilite, { passive:true });
+  majVisibilite();
+
+  /* ---- 2. Contexte audio (cree a la volee, au premier clic) ---- */
+  var ctx = null;
+  function ouvrirAudio(){
+    if(ctx) return ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{ ctx = new AC(); }catch(e){ ctx = null; }
+    return ctx;
+  }
+
+  /* Son de DEPART : bip d'appel d'ascenseur (sinus aigu, court) */
+  function jouerDepart(){
+    var a = ouvrirAudio(); if(!a) return;
+    if(a.state === 'suspended'){ try{ a.resume(); }catch(e){} }
+    var t = a.currentTime;
+    var osc = a.createOscillator();
+    var gain = a.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, t);                  // La5
+    osc.frequency.exponentialRampToValueAtTime(1320, t+.09); // glisse vers un Mi6
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.28, t+.02);   // attaque nette
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+.38); // extinction rapide
+    osc.connect(gain).connect(a.destination);
+    osc.start(t); osc.stop(t+.42);
+  }
+
+  /* Son d'ARRIVEE : « ding-dong » deux notes (style carillon d'etage) */
+  function jouerArrivee(){
+    var a = ouvrirAudio(); if(!a) return;
+    if(a.state === 'suspended'){ try{ a.resume(); }catch(e){} }
+    var t = a.currentTime;
+
+    // Note 1 : DING (aigu)
+    var o1 = a.createOscillator(); var g1 = a.createGain();
+    o1.type = 'sine';
+    o1.frequency.value = 1568;                             // Sol6
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.exponentialRampToValueAtTime(0.22, t+.02);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t+.55);
+    o1.connect(g1).connect(a.destination);
+    o1.start(t); o1.stop(t+.6);
+
+    // Note 2 : DONG (grave, legerement decale)
+    var o2 = a.createOscillator(); var g2 = a.createGain();
+    o2.type = 'sine';
+    o2.frequency.value = 1046;                             // Do6
+    g2.gain.setValueAtTime(0.0001, t+.24);
+    g2.gain.exponentialRampToValueAtTime(0.22, t+.26);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t+.95);
+    o2.connect(g2).connect(a.destination);
+    o2.start(t+.24); o2.stop(t+1.0);
+  }
+
+  /* ---- 3. Scroll « ascenseur » avec courbe d'acceleration ----
+     Courbe : ease-in-out cubique = demarrage doux, milieu rapide,
+     arrivee freinee. C'est la sensation exacte d'une cabine.       */
+  function easeInOutCubic(x){
+    return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2;
+  }
+  function monterAscenseur(){
+    var debut = window.pageYOffset || document.documentElement.scrollTop;
+    if(debut <= 0){ jouerArrivee(); return; }             // deja en haut
+    var depart = performance.now();
+    btn.classList.add('monte');
+
+    function pas(maintenant){
+      var t = Math.min((maintenant - depart) / DUREE_MONTEE, 1);
+      var k = easeInOutCubic(t);
+      window.scrollTo(0, debut * (1 - k));
+      if(t < 1){ requestAnimationFrame(pas); }
+      else{
+        btn.classList.remove('monte');
+        // Petite attente pour que l'oreille dissocie depart et arrivee
+        setTimeout(jouerArrivee, 60);
+      }
+    }
+    requestAnimationFrame(pas);
+  }
+
+  /* ---- 4. Au clic : depart immediat, remontee, puis arrivee ---- */
+  btn.addEventListener('click', function(){
+    jouerDepart();
+    if(reduireMouv){
+      // Accessibilite : pas d'animation, saut direct + son d'arrivee
+      window.scrollTo(0, 0);
+      setTimeout(jouerArrivee, 260);
+      return;
+    }
+    // Petit delai pour que le bip d'appel se detache avant la montee
+    setTimeout(monterAscenseur, 180);
+  });
+
+  /* Bonus clavier : la touche Home declenche aussi l'ascenseur si le
+     bouton est visible (accessibilite fine, comportement discret).   */
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'Home' && btn.classList.contains('visible') && !e.ctrlKey && !e.metaKey){
+      // On ne bloque pas Ctrl+Home (comportement navigateur standard)
+      // mais on enrichit un Home simple avec le son + l'anim.
+      e.preventDefault();
+      btn.click();
+    }
+  });
+})();
+</script>
+
+<!-- ============================================================
+     AJOUT ADDITIF · CORRECTION D'ALIGNEMENT DU CADRE D'APERCU
+     ------------------------------------------------------------
+     Le losange ◆ (U+25C6) et le poids gras du titre rendent la
+     ligne titre legerement plus large que les bords haut/bas
+     (car les glyphes n'ont pas exactement la meme largeur pixel).
+     Resultat : la barre verticale ║ droite se retrouve
+     desolidarisee des coins ╗ et ╝ du cadre.
+
+     Correction : on mesure la largeur pixel reelle du bord haut,
+     puis on ajuste (par mesure DOM) le nombre d'espaces de
+     remplissage de la ligne titre pour que la ║ droite s'aligne
+     PARFAITEMENT sur les coins du cadre. Recalcul automatique
+     au redimensionnement (font-size responsive en clamp).
+     Aucune ligne existante modifiee.
+     ============================================================ -->
+<script>
+(function(){
+  var CIBLE = 'Espace disque';
+  // Memes caracteres que le script original de l'apercu
+  var TL='\u2554', TR='\u2557', BL='\u255A', BR='\u255D';
+  var H='\u2550',  V='\u2551',  D='\u25C6',  FIN='\u2500';
+  var W = 52; // largeur interieure du cadre (inchangee)
+
+  var minuteur = null;
+  var enCours  = false;
+
+  /* ---- Reconstruit l'apercu avec la ligne titre alignee au pixel ---- */
+  function corriger(){
+    if(enCours) return;
+    var hote = document.getElementById('apercu-console');
+    if(!hote) return;
+    // Le script original doit avoir tourne au moins une fois
+    if(hote.textContent.indexOf(CIBLE) === -1) return;
+
+    enCours = true;
+    try {
+      var topBord    = '  ' + TL + H.repeat(W) + TR;   // bord haut  (reference)
+      var basBord    = '  ' + BL + H.repeat(W) + BR;   // bord bas   (identique au haut)
+      var debutTitre = '  ' + D + '  Espace disque';   // portion « or-vif » avant remplissage
+
+      /* --- 1) Mesurer la largeur pixel du bord haut (reference) --- */
+      var refTest = document.createElement('span');
+      refTest.className = 'or';
+      refTest.style.whiteSpace = 'pre';
+      refTest.textContent = topBord;
+      hote.appendChild(refTest);
+      var largeurCible = refTest.getBoundingClientRect().width;
+      hote.removeChild(refTest);
+
+      /* --- 2) Chercher le nombre d'espaces qui aligne la ligne titre --- */
+      // La ligne titre est composee de 3 spans : or / or-vif / or.
+      // On reconstitue exactement cette structure pour la mesure.
+      var mesure = document.createElement('span');
+      mesure.style.whiteSpace = 'pre';
+      var sGauche = document.createElement('span'); sGauche.className = 'or';
+      var sMilieu = document.createElement('span'); sMilieu.className = 'or-vif';
+      var sDroite = document.createElement('span'); sDroite.className = 'or';
+      sGauche.textContent = '  ' + V;
+      sDroite.textContent = V;
+      mesure.appendChild(sGauche);
+      mesure.appendChild(sMilieu);
+      mesure.appendChild(sDroite);
+      hote.appendChild(mesure);
+
+      var meilleurN = 0;
+      var meilleureDiff = Infinity;
+      // On teste de 0 a 120 espaces : couvre largement tous les cas de police.
+      for (var n = 0; n <= 120; n++){
+        sMilieu.textContent = debutTitre + (n ? new Array(n+1).join(' ') : '');
+        var w = mesure.getBoundingClientRect().width;
+        var diff = Math.abs(w - largeurCible);
+        if (diff < meilleureDiff){ meilleureDiff = diff; meilleurN = n; }
+        // Optimisation : on arrete quand on depasse nettement la cible
+        if (w > largeurCible + 12) break;
+      }
+      hote.removeChild(mesure);
+
+      /* --- 3) Reconstruire l'apercu complet avec le remplissage corrige --- */
+      function span(cls, t){
+        var s = document.createElement('span');
+        if (cls) s.className = cls;
+        s.textContent = t;
+        return s;
+      }
+      function ligne(){
+        var f = document.createDocumentFragment();
+        for (var i=0; i<arguments.length; i++) f.appendChild(arguments[i]);
+        f.appendChild(document.createTextNode('\n'));
+        return f;
+      }
+
+      hote.textContent = '';
+      var frag = document.createDocumentFragment();
+
+      // Bord haut (reference)
+      frag.appendChild(ligne(span('or', topBord)));
+      // Ligne titre : ║ + [◆ Espace disque + N espaces] + ║  <- alignee au pixel
+      var titre = document.createDocumentFragment();
+      titre.appendChild(span('or',     '  ' + V));
+      titre.appendChild(span('or-vif', debutTitre + (meilleurN ? new Array(meilleurN+1).join(' ') : '')));
+      titre.appendChild(span('or',     V));
+      frag.appendChild(ligne(titre));
+      // Bord bas
+      frag.appendChild(ligne(span('or', basBord)));
+      frag.appendChild(document.createTextNode('\n'));
+
+      // Corps du resultat simule (identique a l'original)
+      frag.appendChild(ligne(span('faible', '  DriveLetter  FileSystemLabel  FileSystem  SizeRemaining      Size')));
+      frag.appendChild(ligne(span('faible', '  -----------  ---------------  ----------  -------------      ----')));
+      frag.appendChild(ligne(span('gris',   '  C            Windows          NTFS            118,4 Go   476,9 Go')));
+      frag.appendChild(ligne(span('gris',   '  D            Donnees          NTFS            842,1 Go   931,5 Go')));
+      frag.appendChild(document.createTextNode('\n'));
+      // Trait de cloture (identique a l'original)
+      frag.appendChild(ligne(span('or', '   ' + FIN.repeat(W+1))));
+
+      hote.appendChild(frag);
+    } finally {
+      enCours = false;
+    }
+  }
+
+  /* ---- Planificateur anti-rebond pour redimensionnement ---- */
+  function planifier(){
+    if (minuteur) clearTimeout(minuteur);
+    minuteur = setTimeout(corriger, 140);
+  }
+
+  /* ---- Attendre le script original + le chargement des polices ---- */
+  function initialiser(){
+    var essais = 0;
+    (function attendre(){
+      var hote = document.getElementById('apercu-console');
+      if (hote && hote.textContent.indexOf(CIBLE) !== -1){
+        // Ideal : attendre les polices pour une mesure fiable
+        if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function'){
+          document.fonts.ready.then(corriger);
+        } else {
+          setTimeout(corriger, 250);
+        }
+        // Filet de securite (si les polices tardent ou echouent)
+        setTimeout(corriger, 900);
+      } else if (essais < 40){
+        essais++;
+        setTimeout(attendre, 100);
+      }
+    })();
+  }
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initialiser);
+  } else {
+    initialiser();
+  }
+  // Recalcul en cas de redimensionnement (font-size en clamp responsive)
+  window.addEventListener('resize', planifier);
+})();
+</script>
+
+<!-- ═══ MÉTÉO EN TEMPS RÉEL — OpenWeatherMap ═══ -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ── Configuration ── */
+      const API_KEY  = 'a98b748d666d3943fe39fb54ad882d9e';
+      const ENDPOINT = 'https://api.openweathermap.org/data/2.5/weather';
+      const REFRESH  = 10 * 60 * 1000; // rafraîchissement toutes les 10 min
+
+      /* ── Éléments DOM ── */
+      const pill    = document.getElementById('weatherPill');
+      const iconEl  = document.getElementById('weatherIcon');
+      const tempEl  = document.getElementById('weatherTemp');
+      const cityEl  = document.getElementById('weatherCity');
+      const dotEl   = document.getElementById('weatherLiveDot');
+      if (!pill || !iconEl || !tempEl || !cityEl) return;
+
+      /* ── Correspondance code OWM → emoji ── */
+      function getEmoji(id, icon) {
+        const night = icon && icon.endsWith('n');
+        if (id < 300) return '⛈️';
+        if (id < 400) return '🌦️';
+        if (id < 511) return '🌧️';
+        if (id < 600) return '🌨️';
+        if (id < 700) return '🌫️';
+        if (id === 800) return night ? '🌙' : '☀️';
+        if (id === 801) return night ? '🌤️' : '🌤️';
+        if (id === 802) return '⛅';
+        return '☁️';
+      }
+
+      /* ── Appel API OpenWeatherMap ── */
+      async function fetchWeather(lat, lon) {
+        const url = `${ENDPOINT}?lat=${lat}&lon=${lon}&units=metric&lang=fr&appid=${API_KEY}`;
+        const r   = await fetch(url);
+        if (!r.ok) throw new Error(`OWM: HTTP ${r.status}`);
+        return r.json();
+      }
+
+      /* ── Mise à jour de l'interface ── */
+      function render(data) {
+        const { weather: [w], main: m, name } = data;
+        const temp  = Math.round(m.temp);
+        const feel  = Math.round(m.feels_like);
+        const desc  = w.description;
+
+        iconEl.textContent = getEmoji(w.id, w.icon);
+        tempEl.textContent = `${temp}°C`;
+        cityEl.textContent = name;
+
+        pill.classList.remove('weather-loading', 'weather-error');
+
+        const title = `${desc.charAt(0).toUpperCase() + desc.slice(1)} · `
+                    + `Ressenti ${feel}°C · Humidité ${m.humidity}%`;
+        pill.title = title;
+        pill.setAttribute('aria-label', `Météo à ${name} : ${title}`);
+
+        console.info(`%c[Météo] ${name} ${temp}°C — ${desc}`,
+          'color:#06b6d4;font-weight:600;');
+      }
+
+      /* ── Affichage d'une erreur ── */
+      function showError(msg) {
+        iconEl.textContent = '⚠️';
+        tempEl.textContent = '--°';
+        cityEl.textContent = 'N/D';
+        pill.classList.remove('weather-loading');
+        pill.classList.add('weather-error');
+        pill.title = msg;
+        pill.setAttribute('aria-label', `Météo indisponible : ${msg}`);
+        console.warn('[Météo TSSR]', msg);
+      }
+
+      /* ── Fallback géolocalisation par IP ──
+           Utilisé si le navigateur refuse l'accès à la position
+           ou si Geolocation n'est pas supporté (fichier local…)   */
+      async function geoByIP() {
+        const r = await fetch('https://ipapi.co/json/');
+        if (!r.ok) throw new Error(`ipapi.co: HTTP ${r.status}`);
+        const { latitude: lat, longitude: lon, city } = await r.json();
+        if (!lat || !lon) throw new Error('Coordonnées IP vides');
+        console.info(`%c[Météo] Géoloc IP : ${city} (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+          'color:#f59e0b;');
+        return { latitude: lat, longitude: lon };
+      }
+
+      /* ── Chargement principal ── */
+      async function load() {
+        pill.classList.add('weather-loading');
+
+        /* Pas de Geolocation API → fallback immédiat */
+        if (!navigator.geolocation) {
+          try {
+            const { latitude, longitude } = await geoByIP();
+            render(await fetchWeather(latitude, longitude));
+          } catch (e) {
+            showError('Géolocalisation non disponible.');
+          }
+          return;
+        }
+
+        /* Tentative avec la Geolocation du navigateur */
+        navigator.geolocation.getCurrentPosition(
+
+          /* Succès : position précise */
+          async ({ coords: { latitude, longitude } }) => {
+            try {
+              render(await fetchWeather(latitude, longitude));
+            } catch (e) {
+              showError(`Erreur API météo : ${e.message}`);
+            }
+          },
+
+          /* Échec (refus, timeout…) → fallback IP silencieux */
+          async (geoErr) => {
+            console.info('[Météo TSSR] Géoloc navigateur refusée — fallback IP…');
+            try {
+              const { latitude, longitude } = await geoByIP();
+              render(await fetchWeather(latitude, longitude));
+            } catch (e) {
+              const reasons = {
+                1: 'Accès à la position refusé.',
+                2: 'Position introuvable.',
+                3: 'Délai de géolocalisation dépassé.',
+              };
+              showError(reasons[geoErr.code] || 'Erreur de localisation.');
+            }
+          },
+
+          /* Options */
+          { timeout: 8000, maximumAge: 300000, enableHighAccuracy: false }
+        );
+      }
+
+      /* ── Lancement + rafraîchissement automatique ── */
+      load();
+      setInterval(load, REFRESH);
+
+    })();
+  </script>
+  <!-- ═══ MÉTÉO EN TEMPS RÉEL — OpenWeatherMap ═══ -->
+
+
+
+</body>
+</html>
